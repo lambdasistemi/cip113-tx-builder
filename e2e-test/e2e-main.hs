@@ -582,7 +582,7 @@ sealVault cip113Cli files = do
     let command =
             "printf %s "
                 <> shellQuote (tutorialPassphrase <> "\n" <> tutorialPassphrase <> "\n")
-                <> " | script -qfec "
+                <> " | SHELL=/bin/sh script -qfec "
                 <> shellQuote liveCommand
                 <> " /dev/null"
     (code, stdout, stderr) <- readProcessWithExitCode "sh" ["-c", command] ""
