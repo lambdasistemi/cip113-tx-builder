@@ -50,7 +50,7 @@ env:
 jobs:
   darwin-homebrew:
     name: Build Darwin Homebrew artifacts
-    runs-on: macos-14
+    runs-on: macos-15
     env:
       MODE: ${{ github.event_name == 'pull_request' && 'dev-homebrew' || inputs.mode || 'release' }}
       TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
@@ -84,7 +84,7 @@ jobs:
           repositories: homebrew-tap
 
       - name: Build, test, and publish Darwin Homebrew artifacts
-        uses: paolino/dev-assets/darwin-homebrew-release@9ac7c6280196ca7cea154ec78f091e2b6481abec
+        uses: paolino/dev-assets/darwin-homebrew-release@f0b6965054349ee866e4a1261efd378594382058
         with:
           mode: ${{ env.MODE }}
           tag: ${{ env.TAG }}

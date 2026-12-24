@@ -1,6 +1,8 @@
 cabal-version: 3.4
 name:          cip113-tx-builder
-version:       0.1.1.0
+-- x-release-please-start-version
+version:       0.1.3.0
+-- x-release-please-end
 synopsis:      CIP-113 programmable token transaction builders
 description:
     Monadic transaction builders for CIP-113 programmable token operations

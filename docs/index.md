@@ -36,17 +36,32 @@ On macOS, install the CLI with Homebrew:
 brew tap lambdasistemi/tap && brew install cip113-cli
 ```
 
-On Linux, download the AppImage asset from the
-[latest GitHub release](https://github.com/lambdasistemi/cip113-tx-builder/releases/latest):
+On Linux (x86_64), install the DEB or the RPM, which put `cip113-cli` in
+`/usr/bin`:
 
 ```bash
-curl -L -o cip113-cli.AppImage <release-asset-url>
+v=0.1.1.0
+base=https://github.com/lambdasistemi/cip113-tx-builder/releases/download/v0.1.3
+
+# Debian / Ubuntu
+curl -LO "$base/cip113-cli-$v-x86_64-linux.deb"
+sudo dpkg -i "cip113-cli-$v-x86_64-linux.deb"
+
+# Fedora / RHEL
+curl -LO "$base/cip113-cli-$v-x86_64-linux.rpm"
+sudo rpm -U --nosignature "cip113-cli-$v-x86_64-linux.rpm"
+```
+
+Only root can change what they install. An earlier package is replaced by
+installing the new one over it.
+
+Or run the AppImage from the latest release:
+
+```bash
+curl -L -o cip113-cli.AppImage https://github.com/lambdasistemi/cip113-tx-builder/releases/latest/download/cip113-cli.AppImage
 chmod +x cip113-cli.AppImage
 ./cip113-cli.AppImage --help
 ```
-
-DEB and RPM packages are available as Linux alternatives on the same release
-page when packaged builds are published.
 
 ## Quick start
 
