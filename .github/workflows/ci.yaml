@@ -27,7 +27,7 @@ jobs:
             hlint src/ e2e-test/
           "
 
-      - name: Report Cabal and release-please versions
+      - name: The cabal version is that of the last release
         run: |
           manifest=$(sed -n 's/.*"\."[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' .release-please-manifest.json)
           read -r _ cabal <<< "$(grep '^version:' cip113-tx-builder.cabal)"
@@ -39,9 +39,10 @@ jobs:
             echo "missing Cabal version" >&2
             exit 1
           fi
-          echo "Release-please tag version: v${manifest}"
-          echo "Cabal artifact version: ${cabal}"
-          echo "Versions are intentionally separate for release tags vs artifact names."
+          if [ "$cabal" != "$manifest.0" ]; then
+            echo "Cabal version $cabal is not $manifest.0, the version of release v$manifest" >&2
+            exit 1
+          fi
 
       - name: E2E integration tests
         run: |
