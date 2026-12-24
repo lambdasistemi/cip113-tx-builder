@@ -147,6 +147,7 @@
                 inherit pkgs system packageVersion;
                 package = cip113CliForBundlers;
                 bundlers = inputs.bundlers;
+                dev-assets = inputs.dev-assets;
               };
             linux-dev-release-artifacts =
               import ./nix/linux-release.nix {
@@ -154,7 +155,12 @@
                 artifactVersion = devArtifactVersion;
                 package = cip113CliForBundlers;
                 bundlers = inputs.bundlers;
+                dev-assets = inputs.dev-assets;
               };
+            linux-artifact-smoke = import ./nix/linux-artifact-smoke.nix {
+              inherit pkgs system;
+              dev-assets = inputs.dev-assets;
+            };
           };
           darwinReleasePackages = lib.optionalAttrs pkgs.stdenv.isDarwin {
             darwin-release-artifacts =

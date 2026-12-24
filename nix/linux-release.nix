@@ -1,49 +1,23 @@
+# The AppImage, the DEB and the RPM of cip113-cli, from the shared packaging: the
+# DEB and the RPM install the whole closure under /opt/cip113-cli, writable by
+# root alone, and put `cip113-cli` in /usr/bin.
 { pkgs
 , system
 , packageVersion
 , artifactVersion ? packageVersion
 , package
 , bundlers
+, dev-assets
 }:
 
+# The executable is wrapped so that it carries a CA store inside its own
+# closure: the Haskell TLS stack reads the host's /etc/ssl/certs, which is not
+# there, or has no usable files, on some machines. `--set-default` keeps a value
+# the person has already exported.
 let
-  # fpm 1.13.1 is locked through nix-utils and is evaluated with Ruby 3.3
-  # here. Ruby 3.3 removed File.exists?, but this fpm version still calls it
-  # while assembling DEB/RPM payloads, so preload the compatibility alias only
-  # for the fpm-backed package derivations below.
-  fpmRuby33Compat = pkgs.writeText "fpm-ruby33-file-exists-compat.rb" ''
-    class << File
-      alias_method :exists?, :exist? unless method_defined?(:exists?)
-      alias_method :cip113_original_write, :write unless method_defined?(:cip113_original_write)
-
-      def write(path, content, *args)
-        if path.to_s.end_with?(".spec") && content.include?("%install\n# noop")
-          # nix-utils' fpm path generates an RPM spec with a no-op %install
-          # section. Current rpmbuild then looks for files under BUILDROOT and
-          # the RPM build fails with missing packaged files. Populate buildroot
-          # from fpm's BUILD payload while leaving the generated metadata alone.
-          content = content.sub("%install\n# noop", <<~'SPEC'.chomp)
-    %install
-    mkdir -p "%{buildroot}"
-    find "%{_topdir}/BUILD" -mindepth 1 -maxdepth 1 ! -name "%{name}-%{version}-build" -exec cp -a '{}' "%{buildroot}/" ';'
-    SPEC
-        end
-        cip113_original_write(path, content, *args)
-      end
-    end
-  '';
-
-  # Keep the Ruby preload scoped to DEB/RPM: AppImage does not go through fpm,
-  # so it should not inherit this compatibility shim.
-  withFpmRuby33Compat = drv:
-    drv.overrideAttrs (old: {
-      buildPhase = ''
-        export RUBYOPT="${pkgs.lib.optionalString (old ? RUBYOPT) "${old.RUBYOPT} "}-r${fpmRuby33Compat}"
-      '' + old.buildPhase;
-    });
-
   packageWithCa = pkgs.symlinkJoin {
     name = "cip113-cli-${packageVersion}-with-ca";
+    meta.mainProgram = "cip113-cli";
     paths = [ package ];
     nativeBuildInputs = [ pkgs.makeWrapper ];
     postBuild = ''
@@ -61,44 +35,25 @@ let
     '';
   };
 
-  # fpm packages the derivation's store path directly. Feeding packageWithCa to
-  # DEB/RPM preserves the wrapper but also exposes the "-with-ca" symlinkJoin
-  # output shape to fpm/rpmbuild. Use a plain package name for fpm while copying
-  # the wrapped executable from packageWithCa; the copied wrapper keeps the
-  # packageWithCa store reference in its script body, so extraction smoke tests
-  # can still find and execute the wrapped "-with-ca" CLI in the closure.
-  fpmPackage = pkgs.runCommand "cip113-cli-${packageVersion}" { } ''
-    mkdir -p "$out/bin"
-    mkdir -p "$out/nix-support"
-    cp ${packageWithCa}/bin/cip113-cli "$out/bin/cip113-cli"
-    echo ${packageWithCa} > "$out/nix-support/with-ca-path"
-  '';
-
-  appImage = bundlers.bundlers.${system}.toAppImage packageWithCa;
-  deb = withFpmRuby33Compat (bundlers.bundlers.${system}.toDEB fpmPackage);
-  rpm = withFpmRuby33Compat (bundlers.bundlers.${system}.toRPM fpmPackage);
+  bundle = dev-assets.lib.mkLinuxBundle {
+    inherit pkgs system bundlers artifactVersion;
+    executableName = "cip113-cli";
+    version = packageVersion;
+    package = packageWithCa;
+  };
+  base = "cip113-cli-${artifactVersion}-${system}";
 in
 pkgs.runCommand
-  "cip113-cli-${artifactVersion}-${system}-artifacts"
+  "${base}-artifacts"
   {
-    nativeBuildInputs = [ pkgs.coreutils pkgs.findutils ];
-    passthru = {
-      inherit appImage deb rpm packageWithCa;
-    };
+    nativeBuildInputs = [ pkgs.coreutils ];
+    passthru = { inherit packageWithCa; };
   } ''
   mkdir -p "$out"
 
-  cp -L ${appImage} "$out/cip113-cli-${artifactVersion}-${system}.AppImage"
-  cp -L ${appImage} "$out/cip113-cli.AppImage"
-
-  deb_file="$(find ${deb} -maxdepth 1 -type f -name '*.deb' | head -1)"
-  rpm_file="$(find ${rpm} -maxdepth 1 -type f -name '*.rpm' | head -1)"
-
-  test -n "$deb_file"
-  test -n "$rpm_file"
-
-  cp "$deb_file" "$out/cip113-cli-${artifactVersion}-${system}.deb"
-  cp "$rpm_file" "$out/cip113-cli-${artifactVersion}-${system}.rpm"
+  cp ${bundle}/${base}.{deb,rpm,AppImage} "$out/"
+  # the AppImage under the second name releases have always had
+  cp "$out/${base}.AppImage" "$out/cip113-cli.AppImage"
 
   (cd "$out" && sha256sum * > SHA256SUMS)
 ''
