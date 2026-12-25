@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4](https://github.com/lambdasistemi/cip113-tx-builder/compare/v0.1.3...v0.1.4) (2026-12-25)
+
+
+### Bug Fixes
+
+* **release:** let release-please write the cabal version ([c5363d8](https://github.com/lambdasistemi/cip113-tx-builder/commit/c5363d8bd7692178e2806a1f3b04e859667d1a81))
+
 ## [0.1.3](https://github.com/lambdasistemi/cip113-tx-builder/compare/v0.1.2...v0.1.3) (2026-07-07)
 
 
